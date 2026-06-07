@@ -9,32 +9,25 @@ class SensorApp:
         self.root.title("Sensor IoT")
         self.root.geometry("350x450")
         
-        # Conexão RabbitMQ (conexão será feita sob demanda)
         self.comunicacao = SensorComunicacao()
-        
         self.simulando = False
-
         self.criar_interface()
 
     def criar_interface(self):
-        # IP do Broker
         tk.Label(self.root, text="IP do Broker (RabbitMQ):", font=('Arial', 9, 'bold')).pack(pady=5)
         self.entry_host = tk.Entry(self.root)
         self.entry_host.insert(0, "localhost")
         self.entry_host.pack()
 
-        # ID do Sensor
         tk.Label(self.root, text="ID do Sensor:").pack(pady=5)
         self.entry_id = tk.Entry(self.root)
         self.entry_id.pack()
 
-        # Tipo do Sensor
         tk.Label(self.root, text="Parâmetro Monitorado:").pack(pady=5)
         self.var_tipo = tk.StringVar(value="temperatura")
         opcoes = ["temperatura", "umidade", "velocidade"]
         tk.OptionMenu(self.root, self.var_tipo, *opcoes).pack()
 
-        # Limites
         frame_limites = tk.Frame(self.root)
         frame_limites.pack(pady=10)
         
@@ -46,12 +39,10 @@ class SensorApp:
         self.entry_max = tk.Entry(frame_limites, width=10)
         self.entry_max.grid(row=0, column=3, padx=5)
 
-        # Leitura Atual
         tk.Label(self.root, text="Nova Leitura:").pack(pady=10)
         self.entry_leitura = tk.Entry(self.root, font=('Arial', 14))
         self.entry_leitura.pack()
 
-        # Botão Enviar e Simular
         frame_acoes = tk.Frame(self.root)
         frame_acoes.pack(pady=15)
         
@@ -60,11 +51,10 @@ class SensorApp:
         self.btn_simular = tk.Button(frame_acoes, text="Simular (2s)", command=self.alternar_simulacao, bg="lightyellow")
         self.btn_simular.grid(row=0, column=1, padx=5)
 
-        # Log
         self.log = tk.Text(self.root, height=5, width=40)
         self.log.pack(pady=5)
 
-    def garantir_conexao(self):
+    def garantizar_conexao(self):
         ip_broker = self.entry_host.get().strip()
         if not ip_broker:
             ip_broker = 'localhost'
@@ -91,14 +81,12 @@ class SensorApp:
                 messagebox.showerror("Erro", "O limite Mínimo deve ser estritamente menor que o limite Máximo.")
                 return
 
-            # Garante conexão com o IP configurado antes de enviar
             try:
                 self.garantir_conexao()
             except Exception as e:
                 messagebox.showerror("Erro de Conexão", f"Não foi possível conectar ao Broker RabbitMQ em '{self.entry_host.get().strip()}':\n{e}")
                 return
 
-            # Declara e registra o tópico dinâmico deste sensor específico no Broker
             topic = self.comunicacao.declarar_topico(tipo, sensor_id)
 
             if leitura <= vmin or leitura >= vmax:
@@ -125,7 +113,6 @@ class SensorApp:
             self.atualizar_log("Simulação de envio automático parada.")
         else:
             try:
-                # Validar se o ID e limites foram definidos antes de simular
                 self.entry_id.get().strip()
                 vmin = float(self.entry_min.get())
                 vmax = float(self.entry_max.get())
@@ -158,7 +145,6 @@ class SensorApp:
                 self.alternar_simulacao()
                 return
 
-            # Garante conexão com o IP configurado antes de simular
             try:
                 self.garantir_conexao()
             except Exception as e:
@@ -167,15 +153,12 @@ class SensorApp:
                 self.alternar_simulacao()
                 return
 
-            # Gera um valor randômico com base nos limites para simular oscilações e gerar alertas interessantes
             faixa = vmax - vmin
             leitura = round(random.uniform(vmin - 0.2 * faixa, vmax + 0.2 * faixa), 2)
             
-            # Insere no campo de leitura atual
             self.entry_leitura.delete(0, tk.END)
             self.entry_leitura.insert(0, str(leitura))
 
-            # Declara e registra o tópico dinâmico deste sensor específico no Broker
             topic = self.comunicacao.declarar_topico(tipo, sensor_id)
 
             if leitura <= vmin or leitura >= vmax:
@@ -196,7 +179,6 @@ class SensorApp:
             self.alternar_simulacao()
             return
 
-        # Agenda o próximo ciclo de simulação em 2 segundos (2000ms)
         self.root.after(2000, self.executar_simulacao)
 
     def atualizar_log(self, texto):

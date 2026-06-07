@@ -3,9 +3,6 @@ import json
 import threading
 
 class ClienteComunicacao:
-    """
-    Gerencia a conexão do RabbitMQ, a configuração de filas e a escuta de mensagens em uma thread separada.
-    """
     def __init__(self, on_message_callback, host='localhost'):
         self.on_message_callback = on_message_callback
         self.host = host
@@ -15,10 +12,6 @@ class ClienteComunicacao:
         self.running = False
 
     def buscar_topicos(self):
-        """
-        Consulta a API de Gerenciamento do RabbitMQ via HTTP para listar os tópicos (filas) disponíveis.
-        Retorna apenas as filas que começam com o prefixo 'sensor.'.
-        """
         import requests
         from requests.auth import HTTPBasicAuth
         try:
@@ -29,11 +22,9 @@ class ClienteComunicacao:
             )
             if response.status_code == 200:
                 queues = response.json()
-                # Filtra apenas as filas que seguem o formato de tópicos do sensor
                 topicos = [q['name'] for q in queues if q['name'].startswith('sensor.')]
                 return sorted(list(set(topicos)))
         except Exception as e:
-            # Caso o broker esteja offline ou ocorra falha de rede, repassa o erro
             raise RuntimeError(f"Não foi possível conectar à API do Broker: {e}")
         return []
 
@@ -81,9 +72,6 @@ class ClienteComunicacao:
 
 
 class SensorComunicacao:
-    """
-    Gerencia o envio de alertas/leituras do Sensor para o Broker RabbitMQ.
-    """
     def __init__(self, host='localhost'):
         self.host = host
         self.connection = None
@@ -96,15 +84,9 @@ class SensorComunicacao:
             self.channel.exchange_declare(exchange='iot_exchange', exchange_type='topic')
 
     def declarar_topico(self, tipo, sensor_id):
-        """
-        Declara uma fila permanente no Broker com o nome do tópico para que ele
-        fique disponível para descoberta (listagem) por parte dos clientes.
-        """
         self.conectar()
         topic = f"sensor.{tipo}.{sensor_id}"
-        # Declara a fila durável para persistir o registro do tópico no Broker
         self.channel.queue_declare(queue=topic, durable=True)
-        # Vincula a fila ao exchange de tópicos com a routing key do tópico correspondente
         self.channel.queue_bind(exchange='iot_exchange', queue=topic, routing_key=topic)
         return topic
 
