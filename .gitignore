@@ -1,0 +1,45 @@
+# Byte-compiled / optimized / DLL files
+__pycache__/
+*.py[cod]
+*$py.class
+
+# C extensions
+*.so
+
+# Distribution / packaging
+bin/
+build/
+develop-eggs/
+dist/
+downloads/
+eggs/
+.eggs/
+lib/
+lib64/
+parts/
+sdist/
+var/
+wheels/
+share/python-wheels/
+*.egg-info/
+.installed.cfg
+*.egg
+MANIFEST
+
+# PyInstaller
+# As specifications can be unique to a machine, they should not be tracked
+*.spec
+
+# Virtual Environments
+.venv/
+venv/
+ENV/
+env/
+active/
+
+# IDEs and editors
+.idea/
+.vscode/
+*.swp
+*.swo
+*~
