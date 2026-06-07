@@ -7,17 +7,22 @@ class SensorApp:
     def __init__(self, root):
         self.root = root
         self.root.title("Sensor IoT")
-        self.root.geometry("350x400")
+        self.root.geometry("350x450")
         
-        # Conexão RabbitMQ
+        # Conexão RabbitMQ (conexão será feita sob demanda)
         self.comunicacao = SensorComunicacao()
-        self.comunicacao.conectar()
         
         self.simulando = False
 
         self.criar_interface()
 
     def criar_interface(self):
+        # IP do Broker
+        tk.Label(self.root, text="IP do Broker (RabbitMQ):", font=('Arial', 9, 'bold')).pack(pady=5)
+        self.entry_host = tk.Entry(self.root)
+        self.entry_host.insert(0, "localhost")
+        self.entry_host.pack()
+
         # ID do Sensor
         tk.Label(self.root, text="ID do Sensor:").pack(pady=5)
         self.entry_id = tk.Entry(self.root)
@@ -59,6 +64,17 @@ class SensorApp:
         self.log = tk.Text(self.root, height=5, width=40)
         self.log.pack(pady=5)
 
+    def garantir_conexao(self):
+        ip_broker = self.entry_host.get().strip()
+        if not ip_broker:
+            ip_broker = 'localhost'
+        
+        if self.comunicacao.host != ip_broker:
+            self.comunicacao.desconectar()
+            self.comunicacao.host = ip_broker
+            
+        self.comunicacao.conectar()
+
     def verificar_e_enviar(self):
         try:
             sensor_id = self.entry_id.get().strip()
@@ -73,6 +89,13 @@ class SensorApp:
 
             if vmin >= vmax:
                 messagebox.showerror("Erro", "O limite Mínimo deve ser estritamente menor que o limite Máximo.")
+                return
+
+            # Garante conexão com o IP configurado antes de enviar
+            try:
+                self.garantir_conexao()
+            except Exception as e:
+                messagebox.showerror("Erro de Conexão", f"Não foi possível conectar ao Broker RabbitMQ em '{self.entry_host.get().strip()}':\n{e}")
                 return
 
             # Declara e registra o tópico dinâmico deste sensor específico no Broker
@@ -98,6 +121,7 @@ class SensorApp:
         if self.simulando:
             self.simulando = False
             self.btn_simular.config(text="Simular (2s)", bg="lightyellow")
+            self.entry_host.config(state=tk.NORMAL)
             self.atualizar_log("Simulação de envio automático parada.")
         else:
             try:
@@ -115,6 +139,7 @@ class SensorApp:
             
             self.simulando = True
             self.btn_simular.config(text="Parar Simulação", bg="lightcoral")
+            self.entry_host.config(state=tk.DISABLED)
             self.atualizar_log("Simulação de envio automático iniciada.")
             self.executar_simulacao()
 
@@ -130,6 +155,15 @@ class SensorApp:
 
             if not sensor_id:
                 self.atualizar_log("Erro: Defina um ID para o sensor. Parando simulação...")
+                self.alternar_simulacao()
+                return
+
+            # Garante conexão com o IP configurado antes de simular
+            try:
+                self.garantir_conexao()
+            except Exception as e:
+                self.atualizar_log(f"Erro de conexão com '{self.entry_host.get().strip()}': {e}")
+                messagebox.showerror("Erro de Conexão", f"Não foi possível conectar ao Broker RabbitMQ em '{self.entry_host.get().strip()}':\n{e}")
                 self.alternar_simulacao()
                 return
 

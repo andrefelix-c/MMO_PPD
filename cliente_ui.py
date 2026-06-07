@@ -7,7 +7,7 @@ class ClienteApp:
     def __init__(self, root):
         self.root = root
         self.root.title("Painel do Cliente IoT")
-        self.root.geometry("450x500")
+        self.root.geometry("450x550")
         
         self.fila_mensagens = queue.Queue()
         self.conectado = False
@@ -18,6 +18,15 @@ class ClienteApp:
         self.verificar_fila()
 
     def criar_interface(self):
+        # IP do Broker
+        frame_host = tk.Frame(self.root)
+        frame_host.pack(pady=5, fill=tk.X, padx=20)
+        
+        tk.Label(frame_host, text="IP do Broker:", font=('Arial', 10, 'bold')).pack(side=tk.LEFT, padx=5)
+        self.entry_host = tk.Entry(frame_host, font=('Arial', 10))
+        self.entry_host.insert(0, "localhost")
+        self.entry_host.pack(side=tk.LEFT, fill=tk.X, expand=True, padx=5)
+
         # Título da seleção
         tk.Label(self.root, text="Tópicos Disponíveis no Broker:", font=('Arial', 12, 'bold')).pack(pady=5)
 
@@ -57,6 +66,11 @@ class ClienteApp:
 
     def buscar_topicos_no_broker(self):
         try:
+            ip_broker = self.entry_host.get().strip()
+            if not ip_broker:
+                ip_broker = 'localhost'
+            self.comunicacao.host = ip_broker
+            
             topicos = self.comunicacao.buscar_topicos()
             self.listbox_topicos.delete(0, tk.END)
             
@@ -87,10 +101,20 @@ class ClienteApp:
             self.fila_mensagens.put("Selecione pelo menos um tópico válido na lista!\n")
             return
 
+        ip_broker = self.entry_host.get().strip()
+        if not ip_broker:
+            ip_broker = 'localhost'
+            
+        # Se mudou o IP, para o consumo anterior e altera o host
+        if self.comunicacao.host != ip_broker:
+            self.comunicacao.parar()
+            self.comunicacao.host = ip_broker
+
         # Alterna o botão para permitir desconexão
         self.btn_assinar.config(text="Desconectar", command=self.desconectar_assinatura, bg="lightcoral")
         self.btn_buscar.config(state=tk.DISABLED)
         self.listbox_topicos.config(state=tk.DISABLED)
+        self.entry_host.config(state=tk.DISABLED)
         
         self.fila_mensagens.put(f"Assinando: {', '.join(topicos)}...\n")
 
@@ -105,6 +129,7 @@ class ClienteApp:
         self.btn_assinar.config(text="Conectar e Assinar", command=self.iniciar_assinatura, bg="lightgreen")
         self.btn_buscar.config(state=tk.NORMAL)
         self.listbox_topicos.config(state=tk.NORMAL)
+        self.entry_host.config(state=tk.NORMAL)
         
         self.fila_mensagens.put("Desconectado. Escolha novos tópicos e assine novamente.\n")
 
