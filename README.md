@@ -35,7 +35,7 @@ A comunicação é estruturada da seguinte forma:
 Inicie o container oficial do RabbitMQ com o plugin de gerenciamento habilitado. Para permitir conexões de outras máquinas da rede local usando as credenciais padrão (`guest`/`guest`), inclua a variável de ambiente para liberar o acesso de loopback:
 
 ```bash
-docker run -d --name rabbitmq -e RABBITMQ_SERVER_ADDITIONAL_ERL_ARGS="-rabbit loopback_users none" -p 5672:5672 -p 15672:15672 rabbitmq:3-management
+docker run -d --name rabbitmq -e RABBITMQ_SERVER_ADDITIONAL_ERL_ARGS="-rabbit loopback_users []" -p 5672:5672 -p 15672:15672 rabbitmq:3-management
 ```
 
 Você pode acessar o painel administrativo do RabbitMQ no navegador através do endereço `http://localhost:15672` (ou o IP da máquina do Broker na rede) usando o usuário `guest` e a senha `guest`.
