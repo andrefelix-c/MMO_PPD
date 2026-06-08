@@ -54,7 +54,7 @@ class SensorApp:
         self.log = tk.Text(self.root, height=5, width=40)
         self.log.pack(pady=5)
 
-    def garantizar_conexao(self):
+    def garantir_conexao(self):
         ip_broker = self.entry_host.get().strip()
         if not ip_broker:
             ip_broker = 'localhost'
